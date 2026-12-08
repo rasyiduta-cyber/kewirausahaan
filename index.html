@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>AESTHETIC.ID — Discover Your Vibe</title>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=Playfair+Display:ital,wght@1,700&display=swap" rel="stylesheet">
+    <style>
+        :root{--bg:#faf9f6;--fg:#1c1917;--card:#fff;--line:#e7e5e4;color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+        @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1917;--fg:#fafaf9;--card:#292524;--line:#44403c}}
+        body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--fg);min-height:100vh}
+        .card{background:var(--card);border:1px solid var(--line)}
+        .inp{width:100%;padding:.7rem 1rem;border-radius:1rem;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:.875rem}
+        .chip{padding:.55rem .9rem;border-radius:.9rem;border:1.5px solid var(--line);font-size:.8rem;font-weight:700;cursor:pointer;background:var(--card)}
+        .chip.on{border-color:#f43f5e;background:#fff1f2;color:#be123c}
+        .btn{padding:.8rem 1.2rem;border-radius:1rem;font-weight:800;font-size:.85rem;cursor:pointer}
+        .pri{background:#f43f5e;color:#fff}.dark{background:#1c1917;color:#fff}.sec{border:1px solid var(--line);background:var(--card)}
+        @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+        .pop{animation:pop .3s ease forwards}
+        .ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:1rem;z-index:50}
+        .modal{max-height:92vh;overflow-y:auto;width:100%;max-width:34rem;border-radius:1.5rem;padding:1.4rem}
+        .scroll-x{overflow-x:auto}
+    </style>
+</head>
+<body>
+<header class="max-w-2xl mx-auto px-5 pt-6 flex items-center justify-between">
+    <div class="font-extrabold text-lg">AESTHETIC<span class="text-rose-500">.ID</span></div>
+    <div id="top-user"></div>
+</header>
+<main id="home" class="max-w-2xl mx-auto px-5 py-10 text-center"></main>
+<div id="layer"></div>
+
+<script>
+    const KEYS=['minimalist','vintage','coquette','streetwear','softgirl','darkacademia'];
+    const C={
+        minimalist:{n:'Minimalist',e:'🤍',t:'Clean, rapi, dan effortless',d:'Kamu suka tampilan bersih, potongan simpel, dan warna netral yang mudah dipadupadankan.',col:['#F5F5F4','#D6D3D1','#57534E','#1C1917'],
+            o:[['Kemeja putih + celana bahan lurus','Kemeja putih + celana bahan hitam'],['Knit polos + rok midi netral','Kaos basic abu + chino beige'],['Blazer krem + celana slack','Blazer krem + celana slack']]},
+        vintage:{n:'Vintage',e:'🎞️',t:'Nostalgic, hangat, dan klasik',d:'Kamu tertarik nuansa retro 70s–90s, thrift unik, dan tone hangat ala film analog.',col:['#D97706','#92400E','#FEF3C7','#78350F'],
+            o:[['Blouse krem + rok A-line cokelat','Kemeja flanel + jeans retro'],['Jaket denim + jeans flare','Jaket denim + corduroy'],['Dress motif bunga + cardigan','Polo rajut + celana khaki']]},
+        coquette:{n:'Coquette',e:'🎀',t:'Manis, feminin, detail pita',d:'Gayamu romantis dan anggun lewat pita, renda, rok lipit, dan pastel lembut.',col:['#FFE4E6','#FDA4AF','#FFF1F2','#9F1239'],
+            o:[['Blouse renda + rok lipit + pita','Kemeja pink pucat + celana putih'],['Cardigan rajut + rok midi','Sweater krem + celana bahan'],['Dress putih + ballet flats','Kemeja putih + loafers']]},
+        streetwear:{n:'Streetwear',e:'🧢',t:'Bold, santai, ekspresif',d:'Kenyamanan dan siluet oversized adalah kunci. Kamu suka tampil standout ala urban.',col:['#18181B','#3F3F46','#E11D48','#E4E4E7'],
+            o:[['Hoodie boxy + cargo + chunky sneakers','Hoodie boxy + cargo + chunky sneakers'],['Crop tee + baggy jeans + cap','Graphic tee + baggy jeans + cap'],['Jaket bomber + celana parasut','Jaket bomber + jogger']]},
+        softgirl:{n:'Soft Girl',e:'🌸',t:'Ceria, pastel, playful',d:'Vibemu hangat dan ramah dengan warna cerah lembut, manis, muda, dan approachable.',col:['#FBCFE8','#DDD6FE','#FEF08A','#FFFFFF'],
+            o:[['Sweater pastel + rok mini','Sweater lilac + celana putih'],['Atasan lucu + denim shorts','Kaos pastel + shorts denim'],['Cardigan peach + platform shoes','Kemeja kuning lembut + sneakers']]},
+        darkacademia:{n:'Dark Academia',e:'📜',t:'Intelektual, puitis, klasik',d:'Kamu menyukai estetika perpustakaan tua, sastra, kopi hangat, dan layering gelap yang rapi.',col:['#451A03','#78350F','#292524','#D6CCC2'],
+            o:[['Turtleneck + rok tartan + boots','Turtleneck + celana tartan + loafers'],['Blazer tweed + celana bahan','Blazer tweed + chino gelap'],['Vest rajut + kemeja + rok panjang','Vest rajut + kemeja + celana wol']]}};
+    const Q=[
+        ['Outfit andalan di kampus?',[['Kemeja polos & celana bahan','👕'],['Jaket thrift & jeans retro','🧥'],['Blouse manis & pita','🎀'],['Hoodie oversized & cargo','🧢'],['Cardigan pastel & tote lucu','🌸'],['Blazer cokelat / turtleneck','🤎']]],
+        ['Palet warna favorit?',[['Putih, hitam, abu, beige','🤍'],['Cokelat bata, mustard, krem','🍂'],['Baby pink, putih gading','🩰'],['Hitam pekat & kontras','🖤'],['Lilac, peach, kuning lembut','🧁'],['Espresso, burgundy, hijau tua','☕']]],
+        ['Tempat nongkrong paling pas?',[['Coffee shop bersih','🥛'],['Pasar barang antik','📻'],['Toko kue / taman bunga','🍰'],['Skatepark / distro / gigs','🛹'],['Photo booth / kafe estetik','📸'],['Perpustakaan / toko buku','📚']]],
+        ['Sepatu yang paling sering dipakai?',[['Sneakers putih polos','👟'],['Sepatu kanvas klasik','👞'],['Mary Jane / ballet flats','🥿'],['Chunky sneakers','🥾'],['Platform warna cerah','🛼'],['Loafers kulit / boots','👢']]],
+        ['Aksesoris sebelum berangkat?',[['Jam tangan tipis','⌚'],['Kacamata frame klasik','🕶️'],['Jepit pita / kalung mutiara','📿'],['Topi cap / headphone','🎧'],['Jepit warna-warni & cincin','💍'],['Buku catatan / tas kulit','✒️']]],
+        ['Vibe yang kamu suka?',[['Rapi, banyak ruang kosong','⬜'],['Efek grain kamera analog','🎞️'],['Soft, dreamy, penuh detail','🦢'],['OOTD candid & wide','⚡'],['Cerah, ceria, penuh stiker','🌈'],['Moody, puitis, gelap','🕯️']]]];
+    const SKIN=[['Sangat terang','#F6D9C3','cool'],['Terang','#EBC1A0','cool'],['Sedang / sawo matang','#C98F63','warm'],['Tan','#A8693F','warm'],['Gelap','#6B3F26','deep']];
+    const SKINTIP={cool:'Warna biru navy, lavender, dusty pink, dan putih bersih akan membuat kulitmu tampak cerah.',warm:'Warna earth tone seperti cokelat, olive, mustard, dan terakota sangat serasi dengan kulitmu.',deep:'Warna berani seperti putih, kuning cerah, fuchsia, dan cobalt akan tampil sangat kontras dan elegan.'};
+    const SHAPES={Apel:'Pilih atasan A-line atau V-neck dengan potongan jatuh, hindari bahan terlalu menempel di perut.',Pir:'Beri volume di bagian atas (kerah, lengan puff) dan pakai bawahan lurus atau wide leg.',Jam_Pasir:'Tonjolkan pinggang dengan belt, wrap top, atau potongan high-waist.',Persegi_Panjang:'Ciptakan lekuk lewat layering, peplum, atau belt agar siluet lebih dinamis.',Segitiga_Terbalik:'Seimbangkan bahu dengan bawahan bervolume seperti rok A-line atau celana wide leg.'};
+
+    // GANTI dengan Gmail developer/admin (huruf kecil semua)
+    const ADMINS=['rasyiduta@webmail.umm.ac.id'];
+    const $=s=>document.querySelector(s);
+    const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    function ld(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+    function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+    let mem={user:null,hist:[]};
+    let user=null,hist=ld('aid_hist',[]);
+    let st={step:0,ans:[],p:{}};
+
+    function modal(html,closable=true){
+        $('#layer').innerHTML=`<div class="ov" ${closable?'onclick="if(event.target===this)closeM()"':''}><div class="card modal pop">${html}</div></div>`;}
+    function closeM(){$('#layer').innerHTML=''}
+
+    /* HOME */
+    function render(){
+        $('#top-user').innerHTML=user?`<span class="text-xs font-bold">👤 ${esc(user.name)}${user.role==='dev'?' · Developer':''}</span> <button class="text-xs font-bold text-rose-500 ml-2" onclick="logout()">Keluar</button>`:'';
+        if(!user){$('#home').innerHTML='';return loginM();}
+        const mine=(sharedH||hist).filter(h=>h.email===user.email);
+        $('#home').innerHTML=`<p class="text-xs font-bold text-rose-500 uppercase tracking-widest mb-3">Halo, ${esc(user.name)} 👋</p>
+ <h1 class="text-4xl font-extrabold leading-tight">Discover Your Vibe,<br><span style="font-family:'Playfair Display',serif" class="italic text-rose-500">Define Your Style.</span></h1>
+ <p class="text-sm opacity-70 max-w-md mx-auto mt-4">Isi profil tubuhmu, jawab 6 pertanyaan, lalu dapatkan saran outfit yang cocok untuk gender, bentuk tubuh, dan warna kulitmu.</p>
+ <div class="max-w-xs mx-auto mt-6 space-y-2.5">
+ <button class="btn dark w-full" onclick="profileM()">Mulai Kuis →</button>
+ <button class="btn sec w-full" onclick="histM()">🕘 Histori Saya (${mine.length})</button>
+ <button class="btn sec w-full" onclick="reviewM()">⭐ Beri Ulasan</button>
+ ${user.role==='dev'?'<button class="btn pri w-full" onclick="devM()">🛠️ Dashboard Developer</button>':''}
+ </div>
+ <div class="flex flex-wrap justify-center gap-2 mt-8 text-xs font-bold">${KEYS.map(k=>`<span class="card px-3 py-1.5 rounded-xl">${C[k].e} ${C[k].n}</span>`).join('')}</div><div id="stats" class="mt-10 text-left"></div>`;renderStats();}
+    /* LOGIN (Google via Firebase) */
+    function loginM(){
+        modal(`<div class="text-center"><p class="text-4xl mb-2">🎀</p><h2 class="text-xl font-extrabold mb-1">Masuk ke AESTHETIC.ID</h2><p class="text-xs opacity-60 mb-4">Login memakai akun Google. Password diketik di halaman resmi Google, bukan di aplikasi ini.</p><p id="l-err" class="text-xs text-rose-500 mb-2"></p><button class="btn dark w-full flex items-center justify-center gap-2" onclick="window.fbLogin&&window.fbLogin()"><span class="bg-white text-blue-600 rounded-full w-5 h-5 text-xs font-extrabold flex items-center justify-center">G</span> Masuk dengan Google</button></div>`,false);}
+    function logout(){window.fbLogout&&window.fbLogout()}
+
+    /* PROFILE */
+    function profileM(){
+        const p=st.p;
+        modal(`<h2 class="text-xl font-extrabold mb-3">Profil Tubuhmu</h2>
+ <p class="text-xs font-bold mb-1.5">Gender</p>
+ <div class="flex gap-2 mb-3">${[['f','👩 Perempuan'],['m','👨 Laki-laki']].map(([v,l])=>`<button class="chip flex-1 ${p.g===v?'on':''}" onclick="st.p.g='${v}';profileM()">${l}</button>`).join('')}</div>
+ <div class="grid grid-cols-2 gap-2 mb-3"><div><p class="text-xs font-bold mb-1.5">Tinggi (cm)</p><input id="p-h" type="number" min="100" max="220" class="inp" value="${p.h||''}" placeholder="165"></div>
+ <div><p class="text-xs font-bold mb-1.5">Berat (kg)</p><input id="p-w" type="number" min="30" max="200" class="inp" value="${p.w||''}" placeholder="55"></div></div>
+ <p class="text-xs font-bold mb-1.5">Bentuk Tubuh</p>
+ <div class="flex flex-wrap gap-2 mb-3">${Object.keys(SHAPES).map(s=>`<button class="chip ${p.s===s?'on':''}" onclick="st.p.s='${s}';keepHW();profileM()">${s.replace('_',' ')}</button>`).join('')}</div>
+ <p class="text-xs font-bold mb-1.5">Warna Kulit</p>
+ <div class="flex gap-3 mb-4">${SKIN.map((k,i)=>`<button title="${k[0]}" onclick="st.p.k=${i};keepHW();profileM()" style="background:${k[1]};width:2.6rem;height:2.6rem;border-radius:999px;border:3px solid ${p.k===i?'#f43f5e':'var(--line)'}"></button>`).join('')}</div>
+ <p id="p-err" class="text-xs text-rose-500 mb-2"></p>
+ <div class="flex gap-2"><button class="btn sec flex-1" onclick="closeM()">Batal</button><button class="btn pri flex-1" onclick="startQ()">Lanjut ke Kuis →</button></div>`);}
+    function keepHW(){const h=$('#p-h'),w=$('#p-w');if(h)st.p.h=h.value;if(w)st.p.w=w.value;}
+    function startQ(){keepHW();const p=st.p;
+        if(!p.g||!p.h||!p.w||!p.s||p.k===undefined){$('#p-err').textContent='Lengkapi semua data dulu ya (gender, tinggi, berat, bentuk tubuh, warna kulit).';return}
+        st.step=0;st.ans=[];qM();}
+
+    /* QUIZ */
+    function qM(){
+        const q=Q[st.step],pct=Math.round((st.step+1)/Q.length*100);
+        modal(`<div class="flex justify-between text-xs font-bold mb-1"><span>Pertanyaan ${st.step+1} dari ${Q.length}</span><span class="text-rose-500">${pct}%</span></div>
+ <div class="h-2 rounded-full mb-4" style="background:var(--line)"><div class="h-2 rounded-full bg-rose-500" style="width:${pct}%"></div></div>
+ <h2 class="text-lg font-extrabold mb-3">${q[0]}</h2>
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${q[1].map((o,i)=>`<button class="chip text-left flex items-center gap-2 ${st.ans[st.step]===i?'on':''}" onclick="pick(${i})"><span class="text-xl">${o[1]}</span>${o[0]}</button>`).join('')}</div>
+ <div class="flex justify-between mt-4"><button class="text-xs font-bold opacity-60" onclick="${st.step?'st.step--;qM()':'profileM()'}">← Sebelumnya</button><button class="text-xs font-bold opacity-60" onclick="closeM()">Tutup</button></div>`);}
+    function pick(i){st.ans[st.step]=i;if(st.step<Q.length-1){st.step++;qM()}else finish();}
+
+    /* OUTFIT FIGURE */
+    function fig(cat,g,k,i){
+        const c=C[cat].col,top=c[i%4],bot=c[(i+2)%4]===top?c[(i+1)%4]:c[(i+2)%4],shoe=c[3],skin=SKIN[k][1];
+        const skirt=g==='f'&&i!==1&&cat!=='streetwear';
+        const lower=skirt?`<path d="M34 86 L66 86 L74 122 L26 122Z" fill="${bot}" stroke="#0002"/><rect x="40" y="122" width="6" height="22" fill="${skin}"/><rect x="54" y="122" width="6" height="22" fill="${skin}"/>`
+            :`<rect x="35" y="86" width="14" height="56" rx="3" fill="${bot}" stroke="#0002"/><rect x="51" y="86" width="14" height="56" rx="3" fill="${bot}" stroke="#0002"/>`;
+        return `<svg viewBox="0 0 100 156" class="w-full"><circle cx="50" cy="16" r="12" fill="${skin}"/><rect x="45" y="26" width="10" height="8" fill="${skin}"/>
+ <path d="M30 34 L70 34 L74 88 L26 88Z" fill="${top}" stroke="#0002"/><rect x="18" y="36" width="10" height="38" rx="5" fill="${top}" stroke="#0002"/><rect x="72" y="36" width="10" height="38" rx="5" fill="${top}" stroke="#0002"/>
+ <circle cx="23" cy="78" r="5" fill="${skin}"/><circle cx="77" cy="78" r="5" fill="${skin}"/>${lower}
+ <ellipse cx="42" cy="148" rx="9" ry="5" fill="${shoe}"/><ellipse cx="58" cy="148" rx="9" ry="5" fill="${shoe}"/></svg>`;}
+
+    /* RESULT */
+    function finish(){
+        const sc=new Array(6).fill(0);st.ans.forEach(a=>sc[a]++);
+        const rank=KEYS.map((k,i)=>({k,c:sc[i],pct:Math.round(sc[i]/Q.length*100)})).sort((a,b)=>b.c-a.c);
+        const p=st.p,top=rank[0];
+        const rec={user:user.name,email:user.email||'',uid:user.uid||'',gender:p.g,h:+p.h,w:+p.w,shape:p.s,skin:p.k,cat:top.k,pct:top.pct,scores:Object.fromEntries(rank.map(r=>[r.k,r.pct])),date:new Date().toISOString()};
+        hist.push(rec);sv('aid_hist',hist);if(DB)DB.collection('quizzes').add(rec).catch(()=>{});render();resultM(rec);
+        try{confetti({particleCount:60,spread:70,origin:{y:.6},colors:C[top.cat||top.k].col})}catch(e){}}
+    function resultM(r){
+        const c=C[r.cat],bmi=r.w/Math.pow(r.h/100,2),bt=bmi<18.5?'ramping':bmi<25?'ideal':bmi<30?'berisi':'plus';
+        const fit={ramping:'Layering dan tekstur tebal membantu menambah dimensi.',ideal:'Hampir semua potongan cocok, bebas bereksperimen.',berisi:'Pilih bahan jatuh dan potongan lurus yang nyaman.',plus:'Pilih bahan breathable dengan potongan longgar yang tetap terstruktur.'}[bt];
+        const sk=SKIN[r.skin];
+        const pairs=Object.entries(r.scores);
+        modal(`<p class="text-xs font-extrabold text-rose-500 uppercase tracking-wider">✦ Hasil Aesthetic ID</p>
+ <div class="flex items-center gap-3 my-3"><div class="text-4xl card w-16 h-16 rounded-2xl flex items-center justify-center">${c.e}</div><div><h2 class="text-2xl font-extrabold">${c.n} (${r.pct}%)</h2><p class="text-xs text-rose-500 font-bold">${c.t}</p></div></div>
+ <p class="text-sm opacity-80 mb-3">${c.d}</p>
+ <p class="text-xs font-bold mb-1.5">Palet Warna Khas</p><div class="flex gap-2 mb-4">${c.col.map(h=>`<span style="background:${h};width:2rem;height:2rem;border-radius:99px;border:1px solid var(--line)"></span>`).join('')}</div>
+ <p class="text-sm font-extrabold mb-2">👗 Saran Outfit untuk ${r.gender==='f'?'Perempuan':'Laki-laki'}</p>
+ <div class="grid grid-cols-3 gap-2 mb-4">${c.o.map((o,i)=>`<div class="card rounded-2xl p-2 text-center"><div style="max-width:90px;margin:auto">${fig(r.cat,r.gender,r.skin,i)}</div><p class="text-[11px] font-semibold mt-1 leading-snug">${o[r.gender==='f'?0:1]}</p></div>`).join('')}</div>
+ <div class="card rounded-2xl p-3 text-xs space-y-1.5 mb-4">
+ <p>📏 <b>Tinggi/Berat:</b> ${r.h} cm / ${r.w} kg (BMI ${bmi.toFixed(1)}). ${fit}</p>
+ <p>🧍 <b>Bentuk ${r.shape.replace('_',' ')}:</b> ${SHAPES[r.shape]}</p>
+ <p>🎨 <b>Kulit ${sk[0]}:</b> ${SKINTIP[sk[2]]}</p></div>
+ <p class="text-xs font-bold mb-2">Persentase Kecocokan</p>${pairs.map(([k,v])=>`<div class="mb-1.5"><div class="flex justify-between text-xs font-bold"><span>${C[k].e} ${C[k].n}</span><span>${v}%</span></div><div class="h-2 rounded-full" style="background:var(--line)"><div class="h-2 rounded-full ${k===r.cat?'bg-rose-500':'bg-stone-400'}" style="width:${v}%"></div></div></div>`).join('')}
+ <div class="flex gap-2 mt-4"><button class="btn sec flex-1" onclick="copyR(${hist.indexOf(r)>=0?hist.indexOf(r):-1},this)">📋 Salin</button><button class="btn dark flex-1" onclick="reviewM()">⭐ Ulasan</button><button class="btn pri flex-1" onclick="closeM()">Selesai</button></div>`);}
+    function copyR(i,b){const r=hist[i];if(!r)return;const t=`Hasil AESTHETIC.ID ${r.user}: ${C[r.cat].e} ${C[r.cat].n} (${r.pct}%)\n`+Object.entries(r.scores).map(([k,v])=>`${C[k].n}: ${v}%`).join('\n');
+        try{navigator.clipboard.writeText(t);b.textContent='✅ Tersalin'}catch(e){b.textContent='Gagal menyalin'}}
+    /* CHART + HISTORY */
+    function chart(list,title){
+        const cnt=Object.fromEntries(KEYS.map(k=>[k,0]));list.forEach(h=>cnt[h.cat]++);
+        const mx=Math.max(1,...Object.values(cnt));
+        return `<p class="text-xs font-bold mb-2">${title}</p><div class="flex items-end gap-2 h-32 mb-1">${KEYS.map(k=>`<div class="flex-1 flex flex-col items-center justify-end h-full"><span class="text-[10px] font-bold">${cnt[k]}</span><div class="w-full rounded-t-lg bg-rose-500" style="height:${cnt[k]/mx*80}%;min-height:3px;opacity:${cnt[k]?1:.25}"></div></div>`).join('')}</div>
+ <div class="flex gap-2">${KEYS.map(k=>`<span class="flex-1 text-center text-base" title="${C[k].n}">${C[k].e}</span>`).join('')}</div>`;}
+    function rows(list,showUser){
+        if(!list.length)return '<p class="text-xs opacity-60 py-4 text-center">Belum ada data.</p>';
+        return `<div class="scroll-x"><table class="w-full text-xs"><thead><tr class="text-left opacity-60"><th class="py-1 pr-2">Tanggal</th>${showUser?'<th class="pr-2">User</th>':''}<th class="pr-2">Gaya</th><th class="pr-2">Gender</th><th class="pr-2">TB/BB</th><th>Bentuk</th></tr></thead><tbody>
+ ${list.slice().reverse().map(h=>`<tr class="border-t" style="border-color:var(--line)"><td class="py-1.5 pr-2 whitespace-nowrap">${new Date(h.date).toLocaleDateString('id-ID')}</td>${showUser?`<td class="pr-2 font-bold">${esc(h.email||h.user)}</td>`:''}<td class="pr-2 whitespace-nowrap">${C[h.cat].e} ${C[h.cat].n} ${h.pct}%</td><td class="pr-2">${h.gender==='f'?'P':'L'}</td><td class="pr-2 whitespace-nowrap">${h.h}/${h.w}</td><td>${h.shape.replace('_',' ')}</td></tr>`).join('')}</tbody></table></div>`;}
+    function histM(){
+        const mine=(sharedH||hist).filter(h=>h.email===user.email);
+        modal(`<div class="flex justify-between items-center mb-3"><h2 class="text-xl font-extrabold">🕘 Histori Saya</h2><button onclick="closeM()" class="text-lg">✕</button></div>${chart(mine,'Grafik hasil kuismu')}<div class="mt-4">${rows(mine,false)}</div>`);}
+    function devM(){
+        const HH=sharedH||hist;const users=[...new Set(HH.map(h=>h.email||h.user))];
+        const g={f:HH.filter(h=>h.gender==='f').length,m:HH.filter(h=>h.gender==='m').length};
+        modal(`<div class="flex justify-between items-center mb-3"><h2 class="text-xl font-extrabold">🛠️ Dashboard Developer</h2><button onclick="closeM()" class="text-lg">✕</button></div>
+         <div class="grid grid-cols-3 gap-2 mb-4 text-center">${[['Total kuis',hist.length],['Pengguna',users.length],['P / L',g.f+' / '+g.m]].map(([l,v])=>`<div class="card rounded-2xl p-3"><p class="text-xl font-extrabold">${v}</p><p class="text-[10px] opacity-60">${l}</p></div>`).join('')}</div>
+ ${chart(HH,'Grafik gaya seluruh pengguna')}
+ <p class="text-xs font-bold mt-5 mb-1">Histori keseluruhan pengguna</p>${rows(HH,true)}
+
+ <p class="text-[10px] opacity-50 mt-2">Data dari Firestore: seluruh pengguna.</p>`);}
+    let UE='',DB=null,sharedH=null,sharedR=[],revs=ld('aid_revs',[]);
+    function renderStats(){
+        const el=$('#stats');if(!el)return;
+        const H=sharedH||hist,R=DB?sharedR:revs;
+        const users=new Set(H.map(h=>h.email||h.user)).size;
+        const avg=R.length?R.reduce((a,r)=>a+r.rating,0)/R.length:0;
+        const sat=R.length?Math.round(R.filter(r=>r.rating>=4).length/R.length*100):0;
+        const cards=[['Kuis selesai',H.length],['Pengguna',users],['Rating',R.length?avg.toFixed(1)+' ★':'-'],['Puas (4–5★)',R.length?sat+'%':'-']];
+        const dist=[5,4,3,2,1].map(n=>{const c=R.filter(r=>r.rating===n).length;return `<div class="flex items-center gap-2 text-xs mb-1"><span class="w-6">${n}★</span><div class="flex-1 h-2 rounded-full" style="background:var(--line)"><div class="h-2 rounded-full bg-amber-400" style="width:${R.length?c/R.length*100:0}%"></div></div><span class="w-5 text-right">${c}</span></div>`}).join('');
+        const rec=R.filter(r=>r.text).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,4);
+        el.innerHTML=`<h2 class="text-lg font-extrabold text-center">📊 Statistik Performa AESTHETIC.ID</h2><p class="text-[11px] opacity-60 text-center mb-3">${DB?'Dari seluruh pengguna, diperbarui otomatis tiap ada kuis & ulasan baru':'Dari perangkat ini saja (masuk lewat akun Claude agar data semua pengguna tampil)'}</p>
+ <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center mb-3">${cards.map(([l,v])=>`<div class="card rounded-2xl p-3"><p class="text-xl font-extrabold">${v}</p><p class="text-[10px] opacity-60">${l}</p></div>`).join('')}</div>
+ <div class="card rounded-2xl p-4 mb-3"><p class="text-xs font-bold mb-2">Distribusi rating (${R.length} ulasan)</p>${dist}</div>
+ <div class="card rounded-2xl p-4 mb-3">${chart(H,'Gaya paling banyak muncul')}</div>
+ ${rec.length?`<div class="card rounded-2xl p-4"><p class="text-xs font-bold mb-2">Ulasan terbaru</p>${rec.map(r=>`<div class="text-xs mb-2"><b>${esc(r.user)}</b> <span class="text-amber-500">${'★'.repeat(r.rating)}</span><br><span class="opacity-80">${esc(r.text)}</span></div>`).join('')}</div>`:'<p class="text-xs text-center opacity-60">Belum ada ulasan. Jadilah yang pertama!</p>'}`;}
+    function reviewM(){
+        window._rt=0;
+        modal(`<h2 class="text-xl font-extrabold">⭐ Ulasan AESTHETIC.ID</h2><div class="flex gap-1 my-3 text-3xl">${[1,2,3,4,5].map(n=>`<button id="s${n}" onclick="setStar(${n})" style="opacity:.3">⭐</button>`).join('')}</div><textarea id="rv" class="inp" rows="3" maxlength="200" placeholder="Ceritakan pengalamanmu (opsional)"></textarea><p id="rv-err" class="text-xs text-rose-500 my-2"></p><div class="flex gap-2"><button class="btn sec flex-1" onclick="closeM()">Batal</button><button class="btn pri flex-1" onclick="sendRev()">Kirim</button></div>`);}
+    function setStar(n){window._rt=n;for(let i=1;i<=5;i++)$('#s'+i).style.opacity=i<=n?1:.3}
+    function sendRev(){
+        if(!window._rt){$('#rv-err').textContent='Pilih jumlah bintang dulu.';return}
+        const r={uid:user.uid||'',email:user.email||'',user:user.name,rating:window._rt,text:$('#rv').value.trim().slice(0,200),date:new Date().toISOString()};
+        revs=revs.filter(x=>x.email!==r.email).concat(r);sv('aid_revs',revs);
+        if(DB)DB.doc('reviews/'+r.uid).set(r).catch(()=>{});
+        modal('<div class="text-center py-4"><p class="text-4xl mb-2">💖</p><p class="font-extrabold">Terima kasih atas ulasanmu!</p><button class="btn pri mt-4" onclick="closeM()">Tutup</button></div>');renderStats();}
+    function fbReady(a){DB=a}
+    function fbData(k,a){if(k==='q')sharedH=a;else sharedR=a;renderStats()}
+    function fbAuth(u){const was=!!user;
+        user=u?{uid:u.uid,name:u.displayName||(u.email||'user').split('@')[0],email:u.email,role:ADMINS.includes((u.email||'').toLowerCase())?'dev':'user'}:null;
+        if(!u){sharedH=null;sharedR=[]}
+        if(u&&!was)closeM();render();}
+    render();
+</script>
+<script type="module">
+    import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import{getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import{getFirestore,collection,addDoc,doc,setDoc,onSnapshot}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    const app=initializeApp({
+        apiKey:"AIzaSyDHBrKQeoT3HRTWJoKnUEbiwBawqGOdZcA",
+        authDomain:"aesthetic-id-db5f3.firebaseapp.com",
+        projectId:"aesthetic-id-db5f3",
+        storageBucket:"aesthetic-id-db5f3.firebasestorage.app",
+        messagingSenderId:"803320088676",
+        appId:"1:803320088676:web:b7a26179169574a23ab771"
+    });
+    const auth=getAuth(app),fs=getFirestore(app);
+    window.fbReady({collection:n=>({add:d=>addDoc(collection(fs,n),d)}),doc:p=>({set:d=>setDoc(doc(fs,p),d)})});
+    window.fbLogin=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>{const el=document.querySelector('#l-err');if(el)el.textContent='Login gagal: '+e.code});
+    window.fbLogout=()=>signOut(auth);
+    let unsub=[];
+    onAuthStateChanged(auth,u=>{
+        unsub.forEach(f=>f());unsub=[];
+        window.fbAuth(u?{uid:u.uid,displayName:u.displayName,email:u.email}:null);
+        if(u){
+            unsub.push(onSnapshot(collection(fs,'quizzes'),s=>window.fbData('q',s.docs.map(d=>d.data())),()=>{}));
+            unsub.push(onSnapshot(collection(fs,'reviews'),s=>window.fbData('r',s.docs.map(d=>d.data())),()=>{}));
+        }
+    });
+</script>
+</body>
+</html>
