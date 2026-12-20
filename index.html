@@ -64,9 +64,16 @@
     const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
     function ld(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
     function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-    let mem={user:null,hist:[]};
     let user=null,hist=ld('aid_hist',[]);
     let st={step:0,ans:[],p:{}};
+    let DB=null,sharedH=null,sharedR=[],revs=ld('aid_revs',[]);
+
+    function isMine(h,u=user){
+        if(!u)return false;
+        if(u.uid&&h.uid&&h.uid===u.uid)return true;
+        const ue=(u.email||'').toLowerCase(),he=(h.email||'').toLowerCase();
+        return Boolean(ue&&he&&ue===he);
+    }
 
     function modal(html,closable=true){
         $('#layer').innerHTML=`<div class="ov" ${closable?'onclick="if(event.target===this)closeM()"':''}><div class="card modal pop">${html}</div></div>`;}
@@ -76,7 +83,7 @@
     function render(){
         $('#top-user').innerHTML=user?`<span class="text-xs font-bold">👤 ${esc(user.name)}${user.role==='dev'?' · Developer':''}</span> <button class="text-xs font-bold text-rose-500 ml-2" onclick="logout()">Keluar</button>`:'';
         if(!user){$('#home').innerHTML='';return loginM();}
-        const mine=(sharedH||hist).filter(h=>h.email===user.email);
+        const mine=(sharedH||hist).filter(h=>isMine(h));
         $('#home').innerHTML=`<p class="text-xs font-bold text-rose-500 uppercase tracking-widest mb-3">Halo, ${esc(user.name)} 👋</p>
  <h1 class="text-4xl font-extrabold leading-tight">Discover Your Vibe,<br><span style="font-family:'Playfair Display',serif" class="italic text-rose-500">Define Your Style.</span></h1>
  <p class="text-sm opacity-70 max-w-md mx-auto mt-4">Isi profil tubuhmu, jawab 6 pertanyaan, lalu dapatkan saran outfit yang cocok untuk gender, bentuk tubuh, dan warna kulitmu.</p>
@@ -87,6 +94,7 @@
  ${user.role==='dev'?'<button class="btn pri w-full" onclick="devM()">🛠️ Dashboard Developer</button>':''}
  </div>
  <div class="flex flex-wrap justify-center gap-2 mt-8 text-xs font-bold">${KEYS.map(k=>`<span class="card px-3 py-1.5 rounded-xl">${C[k].e} ${C[k].n}</span>`).join('')}</div><div id="stats" class="mt-10 text-left"></div>`;renderStats();}
+
     /* LOGIN (Google via Firebase) */
     function loginM(){
         modal(`<div class="text-center"><p class="text-4xl mb-2">🎀</p><h2 class="text-xl font-extrabold mb-1">Masuk ke AESTHETIC.ID</h2><p class="text-xs opacity-60 mb-4">Login memakai akun Google. Password diketik di halaman resmi Google, bukan di aplikasi ini.</p><p id="l-err" class="text-xs text-rose-500 mb-2"></p><button class="btn dark w-full flex items-center justify-center gap-2" onclick="window.fbLogin&&window.fbLogin()"><span class="bg-white text-blue-600 rounded-full w-5 h-5 text-xs font-extrabold flex items-center justify-center">G</span> Masuk dengan Google</button></div>`,false);}
@@ -137,9 +145,9 @@
         const sc=new Array(6).fill(0);st.ans.forEach(a=>sc[a]++);
         const rank=KEYS.map((k,i)=>({k,c:sc[i],pct:Math.round(sc[i]/Q.length*100)})).sort((a,b)=>b.c-a.c);
         const p=st.p,top=rank[0];
-        const rec={user:user.name,email:user.email||'',uid:user.uid||'',gender:p.g,h:+p.h,w:+p.w,shape:p.s,skin:p.k,cat:top.k,pct:top.pct,scores:Object.fromEntries(rank.map(r=>[r.k,r.pct])),date:new Date().toISOString()};
+        const rec={user:user.name,email:(user.email||'').toLowerCase(),uid:user.uid||'',gender:p.g,h:+p.h,w:+p.w,shape:p.s,skin:p.k,cat:top.k,pct:top.pct,scores:Object.fromEntries(rank.map(r=>[r.k,r.pct])),date:new Date().toISOString()};
         hist.push(rec);sv('aid_hist',hist);if(DB)DB.collection('quizzes').add(rec).catch(()=>{});render();resultM(rec);
-        try{confetti({particleCount:60,spread:70,origin:{y:.6},colors:C[top.cat||top.k].col})}catch(e){}}
+        try{confetti({particleCount:60,spread:70,origin:{y:.6},colors:C[top.k].col})}catch(e){}}
     function resultM(r){
         const c=C[r.cat],bmi=r.w/Math.pow(r.h/100,2),bt=bmi<18.5?'ramping':bmi<25?'ideal':bmi<30?'berisi':'plus';
         const fit={ramping:'Layering dan tekstur tebal membantu menambah dimensi.',ideal:'Hampir semua potongan cocok, bebas bereksperimen.',berisi:'Pilih bahan jatuh dan potongan lurus yang nyaman.',plus:'Pilih bahan breathable dengan potongan longgar yang tetap terstruktur.'}[bt];
@@ -159,39 +167,42 @@
  <div class="flex gap-2 mt-4"><button class="btn sec flex-1" onclick="copyR(${hist.indexOf(r)>=0?hist.indexOf(r):-1},this)">📋 Salin</button><button class="btn dark flex-1" onclick="reviewM()">⭐ Ulasan</button><button class="btn pri flex-1" onclick="closeM()">Selesai</button></div>`);}
     function copyR(i,b){const r=hist[i];if(!r)return;const t=`Hasil AESTHETIC.ID ${r.user}: ${C[r.cat].e} ${C[r.cat].n} (${r.pct}%)\n`+Object.entries(r.scores).map(([k,v])=>`${C[k].n}: ${v}%`).join('\n');
         try{navigator.clipboard.writeText(t);b.textContent='✅ Tersalin'}catch(e){b.textContent='Gagal menyalin'}}
+
     /* CHART + HISTORY */
     function chart(list,title){
-        const cnt=Object.fromEntries(KEYS.map(k=>[k,0]));list.forEach(h=>cnt[h.cat]++);
+        const cnt=Object.fromEntries(KEYS.map(k=>[k,0]));list.forEach(h=>{if(cnt[h.cat]!==undefined)cnt[h.cat]++;});
         const mx=Math.max(1,...Object.values(cnt));
         return `<p class="text-xs font-bold mb-2">${title}</p><div class="flex items-end gap-2 h-32 mb-1">${KEYS.map(k=>`<div class="flex-1 flex flex-col items-center justify-end h-full"><span class="text-[10px] font-bold">${cnt[k]}</span><div class="w-full rounded-t-lg bg-rose-500" style="height:${cnt[k]/mx*80}%;min-height:3px;opacity:${cnt[k]?1:.25}"></div></div>`).join('')}</div>
  <div class="flex gap-2">${KEYS.map(k=>`<span class="flex-1 text-center text-base" title="${C[k].n}">${C[k].e}</span>`).join('')}</div>`;}
     function rows(list,showUser){
         if(!list.length)return '<p class="text-xs opacity-60 py-4 text-center">Belum ada data.</p>';
+        const sorted=list.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
         return `<div class="scroll-x"><table class="w-full text-xs"><thead><tr class="text-left opacity-60"><th class="py-1 pr-2">Tanggal</th>${showUser?'<th class="pr-2">User</th>':''}<th class="pr-2">Gaya</th><th class="pr-2">Gender</th><th class="pr-2">TB/BB</th><th>Bentuk</th></tr></thead><tbody>
- ${list.slice().reverse().map(h=>`<tr class="border-t" style="border-color:var(--line)"><td class="py-1.5 pr-2 whitespace-nowrap">${new Date(h.date).toLocaleDateString('id-ID')}</td>${showUser?`<td class="pr-2 font-bold">${esc(h.email||h.user)}</td>`:''}<td class="pr-2 whitespace-nowrap">${C[h.cat].e} ${C[h.cat].n} ${h.pct}%</td><td class="pr-2">${h.gender==='f'?'P':'L'}</td><td class="pr-2 whitespace-nowrap">${h.h}/${h.w}</td><td>${h.shape.replace('_',' ')}</td></tr>`).join('')}</tbody></table></div>`;}
+ ${sorted.map(h=>`<tr class="border-t" style="border-color:var(--line)"><td class="py-1.5 pr-2 whitespace-nowrap">${h.date?new Date(h.date).toLocaleDateString('id-ID'):'-'}</td>${showUser?`<td class="pr-2 font-bold">${esc(h.email||h.user||'-')}</td>`:''}<td class="pr-2 whitespace-nowrap">${(C[h.cat]&&C[h.cat].e)||''} ${(C[h.cat]&&C[h.cat].n)||h.cat} ${h.pct||0}%</td><td class="pr-2">${h.gender==='f'?'P':'L'}</td><td class="pr-2 whitespace-nowrap">${h.h||'-'}/${h.w||'-'}</td><td>${String(h.shape||'').replace('_',' ')}</td></tr>`).join('')}</tbody></table></div>`;}
     function histM(){
-        const mine=(sharedH||hist).filter(h=>h.email===user.email);
+        const mine=(sharedH||hist).filter(h=>isMine(h));
         modal(`<div class="flex justify-between items-center mb-3"><h2 class="text-xl font-extrabold">🕘 Histori Saya</h2><button onclick="closeM()" class="text-lg">✕</button></div>${chart(mine,'Grafik hasil kuismu')}<div class="mt-4">${rows(mine,false)}</div>`);}
     function devM(){
-        const HH=sharedH||hist;const users=[...new Set(HH.map(h=>h.email||h.user))];
+        if(!user||user.role!=='dev')return;
+        const HH=sharedH||hist;
+        const users=[...new Set(HH.map(h=>(h.email||h.uid||h.user||'').toLowerCase()).filter(Boolean))];
         const g={f:HH.filter(h=>h.gender==='f').length,m:HH.filter(h=>h.gender==='m').length};
         modal(`<div class="flex justify-between items-center mb-3"><h2 class="text-xl font-extrabold">🛠️ Dashboard Developer</h2><button onclick="closeM()" class="text-lg">✕</button></div>
-         <div class="grid grid-cols-3 gap-2 mb-4 text-center">${[['Total kuis',hist.length],['Pengguna',users.length],['P / L',g.f+' / '+g.m]].map(([l,v])=>`<div class="card rounded-2xl p-3"><p class="text-xl font-extrabold">${v}</p><p class="text-[10px] opacity-60">${l}</p></div>`).join('')}</div>
+         <div class="grid grid-cols-3 gap-2 mb-4 text-center">${[['Total kuis',HH.length],['Pengguna',users.length],['P / L',g.f+' / '+g.m]].map(([l,v])=>`<div class="card rounded-2xl p-3"><p class="text-xl font-extrabold">${v}</p><p class="text-[10px] opacity-60">${l}</p></div>`).join('')}</div>
  ${chart(HH,'Grafik gaya seluruh pengguna')}
  <p class="text-xs font-bold mt-5 mb-1">Histori keseluruhan pengguna</p>${rows(HH,true)}
+ <p class="text-[10px] opacity-50 mt-2">Sumber data: ${sharedH?'Firestore (seluruh pengguna)':'Penyimpanan lokal perangkat ini'}.</p>`);}
 
- <p class="text-[10px] opacity-50 mt-2">Data dari Firestore: seluruh pengguna.</p>`);}
-    let UE='',DB=null,sharedH=null,sharedR=[],revs=ld('aid_revs',[]);
     function renderStats(){
         const el=$('#stats');if(!el)return;
         const H=sharedH||hist,R=DB?sharedR:revs;
-        const users=new Set(H.map(h=>h.email||h.user)).size;
+        const users=new Set(H.map(h=>(h.email||h.uid||h.user||'').toLowerCase()).filter(Boolean)).size;
         const avg=R.length?R.reduce((a,r)=>a+r.rating,0)/R.length:0;
         const sat=R.length?Math.round(R.filter(r=>r.rating>=4).length/R.length*100):0;
         const cards=[['Kuis selesai',H.length],['Pengguna',users],['Rating',R.length?avg.toFixed(1)+' ★':'-'],['Puas (4–5★)',R.length?sat+'%':'-']];
         const dist=[5,4,3,2,1].map(n=>{const c=R.filter(r=>r.rating===n).length;return `<div class="flex items-center gap-2 text-xs mb-1"><span class="w-6">${n}★</span><div class="flex-1 h-2 rounded-full" style="background:var(--line)"><div class="h-2 rounded-full bg-amber-400" style="width:${R.length?c/R.length*100:0}%"></div></div><span class="w-5 text-right">${c}</span></div>`}).join('');
-        const rec=R.filter(r=>r.text).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,4);
-        el.innerHTML=`<h2 class="text-lg font-extrabold text-center">📊 Statistik Performa AESTHETIC.ID</h2><p class="text-[11px] opacity-60 text-center mb-3">${DB?'Dari seluruh pengguna, diperbarui otomatis tiap ada kuis & ulasan baru':'Dari perangkat ini saja (masuk lewat akun Claude agar data semua pengguna tampil)'}</p>
+        const rec=R.filter(r=>r.text).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,4);
+        el.innerHTML=`<h2 class="text-lg font-extrabold text-center">📊 Statistik Performa AESTHETIC.ID</h2><p class="text-[11px] opacity-60 text-center mb-3">${sharedH?'Dari seluruh pengguna, diperbarui otomatis tiap ada kuis & ulasan baru':'Dari perangkat ini saja (masuk akun Google agar data Firestore tampil)'}</p>
  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center mb-3">${cards.map(([l,v])=>`<div class="card rounded-2xl p-3"><p class="text-xl font-extrabold">${v}</p><p class="text-[10px] opacity-60">${l}</p></div>`).join('')}</div>
  <div class="card rounded-2xl p-4 mb-3"><p class="text-xs font-bold mb-2">Distribusi rating (${R.length} ulasan)</p>${dist}</div>
  <div class="card rounded-2xl p-4 mb-3">${chart(H,'Gaya paling banyak muncul')}</div>
@@ -202,14 +213,14 @@
     function setStar(n){window._rt=n;for(let i=1;i<=5;i++)$('#s'+i).style.opacity=i<=n?1:.3}
     function sendRev(){
         if(!window._rt){$('#rv-err').textContent='Pilih jumlah bintang dulu.';return}
-        const r={uid:user.uid||'',email:user.email||'',user:user.name,rating:window._rt,text:$('#rv').value.trim().slice(0,200),date:new Date().toISOString()};
-        revs=revs.filter(x=>x.email!==r.email).concat(r);sv('aid_revs',revs);
-        if(DB)DB.doc('reviews/'+r.uid).set(r).catch(()=>{});
+        const r={uid:user.uid||'',email:(user.email||'').toLowerCase(),user:user.name,rating:window._rt,text:$('#rv').value.trim().slice(0,200),date:new Date().toISOString()};
+        revs=revs.filter(x=>(x.email||'').toLowerCase()!==r.email).concat(r);sv('aid_revs',revs);
+        if(DB&&r.uid)DB.doc('reviews/'+r.uid).set(r).catch(()=>{});
         modal('<div class="text-center py-4"><p class="text-4xl mb-2">💖</p><p class="font-extrabold">Terima kasih atas ulasanmu!</p><button class="btn pri mt-4" onclick="closeM()">Tutup</button></div>');renderStats();}
     function fbReady(a){DB=a}
     function fbData(k,a){if(k==='q')sharedH=a;else sharedR=a;renderStats()}
     function fbAuth(u){const was=!!user;
-        user=u?{uid:u.uid,name:u.displayName||(u.email||'user').split('@')[0],email:u.email,role:ADMINS.includes((u.email||'').toLowerCase())?'dev':'user'}:null;
+        user=u?{uid:u.uid,name:u.displayName||(u.email||'user').split('@')[0],email:(u.email||'').toLowerCase(),role:ADMINS.includes((u.email||'').toLowerCase())?'dev':'user'}:null;
         if(!u){sharedH=null;sharedR=[]}
         if(u&&!was)closeM();render();}
     render();
