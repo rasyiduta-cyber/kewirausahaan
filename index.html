@@ -15,7 +15,7 @@
         .inp{width:100%;padding:.7rem 1rem;border-radius:1rem;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:.875rem}
         .chip{padding:.55rem .9rem;border-radius:.9rem;border:1.5px solid var(--line);font-size:.8rem;font-weight:700;cursor:pointer;background:var(--card)}
         .chip.on{border-color:#f43f5e;background:#fff1f2;color:#be123c}
-        .btn{padding:.8rem 1.2rem;border-radius:1rem;font-weight:800;font-size:.85rem;cursor:pointer}
+        .btn{padding:.8rem 1.2rem;border-radius:1rem;font-weight:800;font-size:.85rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.4rem}
         .pri{background:#f43f5e;color:#fff}.dark{background:#1c1917;color:#fff}.sec{border:1px solid var(--line);background:var(--card)}
         @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
         .pop{animation:pop .3s ease forwards}
@@ -25,9 +25,12 @@
     </style>
 </head>
 <body>
-<header class="max-w-2xl mx-auto px-5 pt-6 flex items-center justify-between">
+<header class="max-w-2xl mx-auto px-5 pt-6 flex items-center justify-between gap-2">
     <div class="font-extrabold text-lg">AESTHETIC<span class="text-rose-500">.ID</span></div>
-    <div id="top-user"></div>
+    <div class="flex items-center gap-2">
+        <button id="btn-dev-hdr" class="text-xs font-bold px-3 py-1.5 rounded-xl card hover:border-rose-400" onclick="devEntry()">🛠️ Dev</button>
+        <div id="top-user"></div>
+    </div>
 </header>
 <main id="home" class="max-w-2xl mx-auto px-5 py-10 text-center"></main>
 <div id="layer"></div>
@@ -58,12 +61,19 @@
     const SKINTIP={cool:'Warna biru navy, lavender, dusty pink, dan putih bersih akan membuat kulitmu tampak cerah.',warm:'Warna earth tone seperti cokelat, olive, mustard, dan terakota sangat serasi dengan kulitmu.',deep:'Warna berani seperti putih, kuning cerah, fuchsia, dan cobalt akan tampil sangat kontras dan elegan.'};
     const SHAPES={Apel:'Pilih atasan A-line atau V-neck dengan potongan jatuh, hindari bahan terlalu menempel di perut.',Pir:'Beri volume di bagian atas (kerah, lengan puff) dan pakai bawahan lurus atau wide leg.',Jam_Pasir:'Tonjolkan pinggang dengan belt, wrap top, atau potongan high-waist.',Persegi_Panjang:'Ciptakan lekuk lewat layering, peplum, atau belt agar siluet lebih dinamis.',Segitiga_Terbalik:'Seimbangkan bahu dengan bawahan bervolume seperti rok A-line atau celana wide leg.'};
 
-    // GANTI dengan Gmail developer/admin (huruf kecil semua)
+    // Akun developer (Google email opsional + USR/PW lokal di 1 tab)
     const ADMINS=['rasyiduta@webmail.umm.ac.id'];
+    const DEV_USER='dev_aesthetic';
+    const DEV_PASS='AestheticDev#2026';
+    const DEV_SESSION='aid_dev_1tab_v1';
+
     const $=s=>document.querySelector(s);
     const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
     function ld(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
     function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+    function hasDevPass(){try{return sessionStorage.getItem(DEV_SESSION)==='1';}catch(e){return false;}}
+    function isDev(){return Boolean(user&&(user.role==='dev'||hasDevPass()));}
+
     let user=null,hist=ld('aid_hist',[]);
     let st={step:0,ans:[],p:{}};
     let DB=null,sharedH=null,sharedR=[],revs=ld('aid_revs',[]);
@@ -79,9 +89,44 @@
         $('#layer').innerHTML=`<div class="ov" ${closable?'onclick="if(event.target===this)closeM()"':''}><div class="card modal pop">${html}</div></div>`;}
     function closeM(){$('#layer').innerHTML=''}
 
+    /* DEV ENTRY (1 TAB) */
+    function devEntry(){
+        if(isDev())return devM();
+        devLoginM();
+    }
+    function devLoginM(){
+        modal(`<h2 class="text-xl font-extrabold mb-1">🔐 Masuk Akun Developer</h2>
+ <p class="text-xs opacity-65 mb-4">Masukkan username & password dev di tab ini. Jika akun Googlemu sudah terdaftar sebagai admin, kamu juga otomatis punya akses dev.</p>
+ <div class="space-y-3">
+ <div><label class="text-xs font-bold block mb-1">Username</label><input id="d-usr" class="inp" placeholder="dev_aesthetic" autocomplete="username"></div>
+ <div><label class="text-xs font-bold block mb-1">Password</label><input id="d-pw" type="password" class="inp" placeholder="••••••••" autocomplete="current-password"></div>
+ <p id="d-err" class="text-xs text-rose-500 min-h-4"></p>
+ <div class="flex gap-2"><button class="btn sec flex-1" onclick="closeM()">Batal</button><button class="btn pri flex-1" onclick="submitDevLogin()">Masuk Dev</button></div>
+ </div>
+ <p class="text-[11px] opacity-55 mt-3">Default awal: <b>dev_aesthetic</b> / <b>AestheticDev#2026</b></p>`);
+    }
+    function submitDevLogin(){
+        const u=($('#d-usr').value||'').trim();
+        const p=($('#d-pw').value||'');
+        if(u!==DEV_USER||p!==DEV_PASS){
+            $('#d-err').textContent='Username atau password dev salah.';
+            return;
+        }
+        try{sessionStorage.setItem(DEV_SESSION,'1');}catch(e){}
+        render();
+        devM();
+    }
+    function logoutDevOnly(){
+        try{sessionStorage.removeItem(DEV_SESSION);}catch(e){}
+        closeM();
+        render();
+    }
+
     /* HOME */
     function render(){
-        $('#top-user').innerHTML=user?`<span class="text-xs font-bold">👤 ${esc(user.name)}${user.role==='dev'?' · Developer':''}</span> <button class="text-xs font-bold text-rose-500 ml-2" onclick="logout()">Keluar</button>`:'';
+        const devOk=isDev();
+        $('#btn-dev-hdr').textContent=devOk?'🛠️ Dev (Aktif)':'🛠️ Dev';
+        $('#top-user').innerHTML=user?`<span class="text-xs font-bold">👤 ${esc(user.name)}${devOk?' · Dev':''}</span> <button class="text-xs font-bold text-rose-500 ml-1" onclick="logout()">Keluar</button>`:'';
         if(!user){$('#home').innerHTML='';return loginM();}
         const mine=(sharedH||hist).filter(h=>isMine(h));
         $('#home').innerHTML=`<p class="text-xs font-bold text-rose-500 uppercase tracking-widest mb-3">Halo, ${esc(user.name)} 👋</p>
@@ -91,14 +136,14 @@
  <button class="btn dark w-full" onclick="profileM()">Mulai Kuis →</button>
  <button class="btn sec w-full" onclick="histM()">🕘 Histori Saya (${mine.length})</button>
  <button class="btn sec w-full" onclick="reviewM()">⭐ Beri Ulasan</button>
- ${user.role==='dev'?'<button class="btn pri w-full" onclick="devM()">🛠️ Dashboard Developer</button>':''}
+ <button class="btn pri w-full" onclick="devEntry()">🛠️ ${devOk?'Dashboard Developer':'Masuk Akun Developer'}</button>
  </div>
  <div class="flex flex-wrap justify-center gap-2 mt-8 text-xs font-bold">${KEYS.map(k=>`<span class="card px-3 py-1.5 rounded-xl">${C[k].e} ${C[k].n}</span>`).join('')}</div><div id="stats" class="mt-10 text-left"></div>`;renderStats();}
 
     /* LOGIN (Google via Firebase) */
     function loginM(){
-        modal(`<div class="text-center"><p class="text-4xl mb-2">🎀</p><h2 class="text-xl font-extrabold mb-1">Masuk ke AESTHETIC.ID</h2><p class="text-xs opacity-60 mb-4">Login memakai akun Google. Password diketik di halaman resmi Google, bukan di aplikasi ini.</p><p id="l-err" class="text-xs text-rose-500 mb-2"></p><button class="btn dark w-full flex items-center justify-center gap-2" onclick="window.fbLogin&&window.fbLogin()"><span class="bg-white text-blue-600 rounded-full w-5 h-5 text-xs font-extrabold flex items-center justify-center">G</span> Masuk dengan Google</button></div>`,false);}
-    function logout(){window.fbLogout&&window.fbLogout()}
+        modal(`<div class="text-center"><p class="text-4xl mb-2">🎀</p><h2 class="text-xl font-extrabold mb-1">Masuk ke AESTHETIC.ID</h2><p class="text-xs opacity-60 mb-4">Login memakai akun Google. Password diketik di halaman resmi Google, bukan di aplikasi ini.</p><p id="l-err" class="text-xs text-rose-500 mb-2"></p><button class="btn dark w-full flex items-center justify-center gap-2 mb-3" onclick="window.fbLogin&&window.fbLogin()"><span class="bg-white text-blue-600 rounded-full w-5 h-5 text-xs font-extrabold flex items-center justify-center">G</span> Masuk dengan Google</button><button class="text-xs font-bold text-rose-500 underline" onclick="devLoginM()">Masuk akun developer (USR & PW) →</button></div>`,false);}
+    function logout(){try{sessionStorage.removeItem(DEV_SESSION);}catch(e){}window.fbLogout&&window.fbLogout()}
 
     /* PROFILE */
     function profileM(){
@@ -183,7 +228,7 @@
         const mine=(sharedH||hist).filter(h=>isMine(h));
         modal(`<div class="flex justify-between items-center mb-3"><h2 class="text-xl font-extrabold">🕘 Histori Saya</h2><button onclick="closeM()" class="text-lg">✕</button></div>${chart(mine,'Grafik hasil kuismu')}<div class="mt-4">${rows(mine,false)}</div>`);}
     function devM(){
-        if(!user||user.role!=='dev')return;
+        if(!isDev())return devLoginM();
         const HH=sharedH||hist;
         const users=[...new Set(HH.map(h=>(h.email||h.uid||h.user||'').toLowerCase()).filter(Boolean))];
         const g={f:HH.filter(h=>h.gender==='f').length,m:HH.filter(h=>h.gender==='m').length};
@@ -191,7 +236,7 @@
          <div class="grid grid-cols-3 gap-2 mb-4 text-center">${[['Total kuis',HH.length],['Pengguna',users.length],['P / L',g.f+' / '+g.m]].map(([l,v])=>`<div class="card rounded-2xl p-3"><p class="text-xl font-extrabold">${v}</p><p class="text-[10px] opacity-60">${l}</p></div>`).join('')}</div>
  ${chart(HH,'Grafik gaya seluruh pengguna')}
  <p class="text-xs font-bold mt-5 mb-1">Histori keseluruhan pengguna</p>${rows(HH,true)}
- <p class="text-[10px] opacity-50 mt-2">Sumber data: ${sharedH?'Firestore (seluruh pengguna)':'Penyimpanan lokal perangkat ini'}.</p>`);}
+ <div class="flex justify-between items-center mt-4"><span class="text-[10px] opacity-50">Sumber: ${sharedH?'Firestore':'Lokal'}</span>${hasDevPass()?'<button class="text-xs font-bold text-rose-500" onclick="logoutDevOnly()">Keluar sesi Dev</button>':''}</div>`);}
 
     function renderStats(){
         const el=$('#stats');if(!el)return;
